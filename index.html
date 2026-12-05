@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ελένη, ρεαλιστικό avatar</title>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1416;--panel:#141e21;--ink:#eef1f0;--soft:#9fb0b2;--line:#24313a;--acc:#e8684a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Commissioner,system-ui,sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);min-height:100vh}
+.stage{position:relative;background:radial-gradient(120% 90% at 50% 30%,#2b3f42,#0f1b1e);display:grid;place-items:center;overflow:hidden;min-height:560px}
+video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55}
+.status{position:absolute;top:18px;left:20px;z-index:3;font-size:14px;color:#cfe0df;background:rgba(0,0,0,.35);padding:6px 12px;border-radius:999px}
+.ctl{position:absolute;bottom:26px;left:0;right:0;display:flex;justify-content:center;gap:12px;z-index:3;flex-wrap:wrap}
+button{font:inherit;min-height:44px;border-radius:999px;border:0;padding:0 22px;cursor:pointer}
+.go{background:var(--acc);color:#fff;font-weight:600;box-shadow:0 8px 30px rgba(232,104,74,.45)}
+.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.25)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #ffd8cc;outline-offset:2px}
+.side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;max-height:100vh}
+.head{padding:24px 24px 8px}h1{font-size:30px;line-height:1.1;margin:0 0 6px}
+.sub{color:var(--soft);margin:0;font-size:15px}
+.log{flex:1;overflow-y:auto;padding:8px 24px;display:flex;flex-direction:column;gap:10px;min-height:160px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px}
+.msg.user{align-self:flex-end;background:var(--acc);color:#fff}
+.msg.persona{align-self:flex-start;background:#1d2a2e}
+form{display:flex;gap:8px;padding:12px 24px;border-top:1px solid var(--line)}
+form button{border-radius:12px;background:var(--ink);color:var(--bg)}
+input,textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+details{padding:4px 24px 20px}summary{cursor:pointer;color:var(--soft);padding:10px 0}
+.set{display:grid;gap:12px}.set label{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;max-height:280px;overflow-y:auto}
+.av{padding:0;border-radius:12px;overflow:hidden;border:2px solid transparent;background:#000;aspect-ratio:3/4;min-height:0}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.sel{border-color:var(--acc)}
+.note{font-size:13px;color:var(--soft);margin:0}
+.row{display:flex;gap:8px;align-items:end}
+@media(max-width:900px){.app{grid-template-columns:1fr}.stage{min-height:62vh}.side{max-height:none;border-left:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage">
+    <img class="poster" id="poster" alt="" hidden>
+    <video id="vid" autoplay playsinline></video>
+    <div class="status" id="st">Βάλε το κλειδί Anam στις ρυθμίσεις δεξιά</div>
+    <div class="ctl">
+      <button class="go" id="start" type="button">Ξεκίνα συνομιλία</button>
+      <button class="ghost" id="mute" type="button" hidden>Σίγαση μικροφώνου</button>
+      <button class="ghost" id="stop" type="button" hidden>Τέλος</button>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="head">
+      <h1>Ελένη</h1>
+      <p class="sub">Ρεαλιστικό avatar που ακούει και απαντά στα ελληνικά. Πάτα «Ξεκίνα», δώσε άδεια στο μικρόφωνο και απλώς μίλα της.</p>
+    </div>
+    <div class="log" id="log"></div>
+    <form id="f"><input id="txt" placeholder="Ή γράψε κάτι…" autocomplete="off" aria-label="Μήνυμα"><button>Στείλε</button></form>
+    <details id="cfg" open>
+      <summary>Ρυθμίσεις</summary>
+      <div class="set">
+        <div class="row">
+          <label style="flex:1">Κλειδί API του Anam
+            <input id="key" type="password" placeholder="από lab.anam.ai → API Keys" autocomplete="off">
+          </label>
+          <button class="ghost" id="load" type="button" style="border-radius:12px">Φόρτωσε</button>
+        </div>
+        <label>Πρόσωπο (ρεαλιστικά avatars του Anam)</label>
+        <div class="grid" id="avs"><p class="note">Βάλε το κλειδί και πάτα «Φόρτωσε» για να δεις τα πρόσωπα.</p></div>
+        <label>Γυναικεία φωνή (🇬🇷 ελληνική, 🌍 πολύγλωσση που μιλά και ελληνικά)
+          <select id="voice"><option value="">(φόρτωσε πρώτα)</option></select>
+        </label>
+        <button class="ghost" id="hear" type="button" style="border-radius:12px">Άκου δείγμα φωνής</button>
+        <label>Ρόλος / οδηγίες
+          <textarea id="prompt" rows="5"></textarea>
+        </label>
+        <label>Όριο διάρκειας συνεδρίας (λεπτά)
+          <input id="maxmin" type="number" min="1" max="30" value="5">
+        </label>
+        <details><summary>Χειροκίνητα IDs</summary>
+          <div class="set">
+            <label>Avatar ID <input id="avId"></label>
+            <label>Voice ID <input id="vId"></label>
+            <label>LLM ID <input id="llmId"></label>
+          </div>
+        </details>
+        <p class="note">Το κλειδί αποθηκεύεται μόνο σε αυτόν τον browser. Μην ανεβάσεις αυτό το αρχείο σε δημόσια σελίδα με το κλειδί μέσα: για δημόσια χρήση θέλει μικρό server.</p>
+      </div>
+    </details>
+  </aside>
+</div>
+<script type="module">
+import {unsafe_createClientWithApiKey,AnamEvent} from 'https://esm.sh/@anam-ai/js-sdk@4.30.1';
+{
+const $=id=>document.getElementById(id);
+const S={get(k,d){try{return localStorage.getItem('anam_'+k)??d}catch{return d}},set(k,v){try{localStorage.setItem('anam_'+k,v)}catch{}}};
+const DEF={avatar:'071b0286-4cce-4808-bee2-e642f1062de3',voice:'de23e340-1416-4dd8-977d-065a7ca11697',llm:'a7cf662c-2ace-4de1-a21e-ef0fbf144bb7',
+  prompt:'Είσαι η Ελένη, μια φιλική και επαγγελματική βοηθός. Μιλάς πάντα στα ελληνικά, φυσικά, σαν σε προφορική κουβέντα. Απαντάς σύντομα, σε μία έως τρεις προτάσεις, χωρίς λίστες, emoji ή συντομογραφίες. Αν κάτι δεν ακούστηκε καθαρά, ζητάς ευγενικά να επαναληφθεί.'};
+$('key').value=S.get('key','');$('prompt').value=S.get('prompt',DEF.prompt);
+$('avId').value=S.get('avatar',DEF.avatar);$('vId').value=S.get('voice',DEF.voice);$('llmId').value=S.get('llm',DEF.llm);$('maxmin').value=S.get('maxmin','5');
+for(const[id,k]of[['key','key'],['prompt','prompt'],['avId','avatar'],['vId','voice'],['llmId','llm'],['maxmin','maxmin']])$(id).addEventListener('change',e=>S.set(k,e.target.value.trim()));
+const st=t=>$('st').textContent=t;
+if($('key').value)st('Έτοιμη. Πάτα «Ξεκίνα συνομιλία».');
+
+let voices=[];
+async function api(path){const r=await fetch('https://api.anam.ai'+path,{headers:{Authorization:'Bearer '+$('key').value.trim()}});if(!r.ok)throw new Error(r.status);return r.json()}
+async function loadLists(){
+  if(!$('key').value.trim()){st('Βάλε πρώτα το κλειδί.');return}
+  S.set('key',$('key').value.trim());st('Φόρτωση προσώπων και φωνών…');
+  try{
+    const a=await api('/v1/avatars?perPage=100&renderStyle=realistic');
+    const g=$('avs');g.innerHTML='';
+    for(const av of a.data){const b=document.createElement('button');b.type='button';b.className='av'+(av.id===$('avId').value?' sel':'');b.title=av.displayName+(av.variantName?' · '+av.variantName:'');
+      const im=document.createElement('img');im.src=av.portraitImageUrl||av.imageUrl;im.alt=b.title;im.loading='lazy';b.appendChild(im);
+      b.onclick=()=>{$('avId').value=av.id;S.set('avatar',av.id);g.querySelectorAll('.av').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');$('poster').src=im.src;$('poster').hidden=false};
+      g.appendChild(b)}
+    const all=[];for(let pg=1;pg<=6;pg++){const v=await api(`/v1/voices?perPage=100&page=${pg}&gender=female`);all.push(...v.data);if(!v.meta?.next)break}
+    const rank=x=>{const L=x.languages||[];return L.includes('el')?0:(L.length===0||L.length>3||/multi/i.test((x.displayTags||[]).join(' ')+' '+(x.description||'')))?1:2};
+    voices=all.filter(x=>rank(x)<2).sort((a,b)=>rank(a)-rank(b));
+    const lab=x=>(rank(x)===0?'🇬🇷 ':'🌍 ')+esc(x.displayName)+(x.country?' ('+esc(x.country)+')':'')+(x.description?' · '+esc(x.description).slice(0,40):'');
+    $('voice').innerHTML=voices.length?voices.map((x,i)=>`<option value="${i}">${lab(x)}</option>`).join(''):'<option value="">Δεν βρέθηκε γυναικεία φωνή</option>';
+    const cur=voices.findIndex(x=>x.id===$('vId').value);
+    if(cur>=0)$('voice').value=cur;else if(voices[0]){$('vId').value=voices[0].id;S.set('voice',voices[0].id)}
+    const gr=voices.filter(x=>rank(x)===0).length;st(`Βρέθηκαν ${a.data.length} πρόσωπα και ${voices.length} γυναικείες φωνές (${gr} ελληνικές 🇬🇷, οι άλλες πολύγλωσσες 🌍). Διάλεξε και πάτα «Ξεκίνα».`);
+  }catch(e){st('Δεν φόρτωσαν οι λίστες ('+e.message+'). Έλεγξε το κλειδί, ή βάλε IDs χειροκίνητα.')}
+}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('load').onclick=loadLists;
+$('voice').onchange=()=>{const x=voices[$('voice').value];if(x){$('vId').value=x.id;S.set('voice',x.id)}};
+let sample=null;
+$('hear').onclick=()=>{const x=voices[$('voice').value];const u=x?.previewSampleUrl||x?.sampleUrl;if(!u){st('Δεν υπάρχει δείγμα για αυτή τη φωνή.');return}sample?.pause();sample=new Audio(u);sample.play().catch(()=>st('Το δείγμα δεν έπαιξε.'))};
+
+let client=null,muted=false;
+function render(msgs){const L=$('log');L.innerHTML='';for(const m of msgs){const d=document.createElement('div');d.className='msg '+(m.role==='user'?'user':'persona');d.textContent=m.content;L.appendChild(d)}L.scrollTop=1e9}
+$('start').onclick=async()=>{
+  const key=$('key').value.trim();if(!key){$('cfg').open=true;st('Βάλε πρώτα το κλειδί Anam.');$('key').focus();return}
+  S.set('key',key);$('start').disabled=true;st('Σύνδεση…');
+  try{
+    client=unsafe_createClientWithApiKey(key,{name:'Ελένη',avatarId:$('avId').value.trim(),voiceId:$('vId').value.trim(),llmId:$('llmId').value.trim()||undefined,
+      systemPrompt:$('prompt').value.trim(),languageCode:'el',maxSessionLengthSeconds:Math.max(60,Math.min(1800,(+$('maxmin').value||5)*60))});
+    client.addListener(AnamEvent.MESSAGE_HISTORY_UPDATED,render);
+    client.addListener(AnamEvent.VIDEO_PLAY_STARTED,()=>{st('Σε ακούει. Μίλα της.');$('poster').hidden=true});
+    client.addListener(AnamEvent.MIC_PERMISSION_DENIED,()=>st('Δεν δόθηκε άδεια για μικρόφωνο. Μπορείς να γράφεις.'));
+    client.addListener(AnamEvent.USER_SPEECH_STARTED,()=>st('Σε ακούει…'));
+    client.addListener(AnamEvent.USER_SPEECH_ENDED,()=>st('Σκέφτεται…'));
+    client.addListener(AnamEvent.CONNECTION_CLOSED,(r)=>{st('Η συνομιλία έκλεισε'+(r?` (${r})`:'')+'.');reset()});
+    await client.streamToVideoElement('vid');
+    $('stop').hidden=false;$('mute').hidden=false;$('start').hidden=true;$('cfg').open=false;
+  }catch(e){st('Δεν ξεκίνησε: '+(e?.message||e));reset()}
+};
+function reset(){$('start').disabled=false;$('start').hidden=false;$('stop').hidden=true;$('mute').hidden=true;client=null;muted=false;$('mute').textContent='Σίγαση μικροφώνου'}
+$('stop').onclick=async()=>{try{await client?.stopStreaming()}catch{}$('vid').srcObject=null;st('Τέλος συνομιλίας.');reset()};
+$('mute').onclick=()=>{if(!client)return;muted=!muted;muted?client.muteInputAudio():client.unmuteInputAudio();$('mute').textContent=muted?'Άνοιξε μικρόφωνο':'Σίγαση μικροφώνου'};
+$('f').onsubmit=e=>{e.preventDefault();const t=$('txt').value.trim();if(!t)return;if(!client){st('Ξεκίνα πρώτα τη συνομιλία.');return}$('txt').value='';try{client.sendUserMessage(t)}catch{st('Το μήνυμα δεν στάλθηκε.')}};
+}
+</script>
+</body>
+</html>

@@ -1,2 +1,3 @@
-# elena-avatar
-Elena: realistic Greek-speaking conversation avatar (Anam)
+# Ελένη
+
+Ρεαλιστικό avatar συνομιλίας στα ελληνικά, με [Anam](https://anam.ai). Άνοιξε τη σελίδα, βάλε το δικό σου κλειδί Anam στις ρυθμίσεις (μένει μόνο στον browser σου) και μίλα της.
